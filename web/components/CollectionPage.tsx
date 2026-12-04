@@ -12,8 +12,7 @@ import { toMapShelters } from "@/lib/map-shelter";
 import { buildQuickAnswer } from "@/lib/quick-answer";
 import { faqToJsonLd } from "@/lib/faq";
 import { RedaktionelleSektioner } from "@/components/RedaktionelleSektioner";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { temaKandidater, resolveGuideLinks } from "@/lib/guide-links";
+import { temaKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 import { getWater } from "@/lib/shelter-detail";
 import { isStructuredBookable } from "@shared/lib/shelter-detail";
@@ -55,13 +54,10 @@ export async function CollectionPage({
   config: CollectionConfig;
   shelters: Shelter[];
 }) {
-  // Koblingen bor her frem for i de fem sider, saa den foelger config.slug:
-  // en samleside uden en redaktionel kobling i TEMA_KANDIDATER faar ingen
-  // blok, og en ny samleside faar den ved at tilfoeje en noegle.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = temaKandidater(config.slug, new Date().getMonth() + 1);
-  const temaGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce(`/${config.slug}`, inFeedKandidater);
   const count = shelters.length;
   const bookable = shelters.filter((s) => isStructuredBookable(s)).length;
@@ -199,14 +195,6 @@ export async function CollectionPage({
           </section>
 
           <RedaktionelleSektioner sections={config.sections} />
-
-          <GuideTeaser
-            guides={temaGuider}
-            kilde="tema"
-            heading={`Grej til ${config.h1.replace(/^\w/, (c) => c.toLowerCase())}`}
-            intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-            visAlleLink
-          />
 
           <section className="mb-10">
             <h2 className="font-serif text-2xl font-bold text-primary mb-5">

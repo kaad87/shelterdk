@@ -21,8 +21,7 @@ import { generateRegionPageFaq } from "@/lib/fakta-faq";
 import { faqToJsonLd } from "@/lib/faq";
 import { FILTER_CONFIGS, REGION_SLUGS, REGION_NAMES } from "@/lib/cross-page-config";
 import { fetchPostnummerBbox, lookupPostnummer } from "@/lib/postnummer";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { resolveGuideLinks, stedKandidater } from "@/lib/guide-links";
+import { stedKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 
 interface PageProps {
@@ -242,16 +241,14 @@ export default async function DanmarkRegionPage({ params, searchParams }: PagePr
 
   const totalCount = hasActiveQuery ? initialShelters.length : facilityCounts.total;
   const freeCount = facilityCounts.gratis;
-  // Samme mekanik som by- og omraadesiderne. facilityCounts er allerede
-  // hentet ovenfor, saa blokken koster ingen ekstra query.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = stedKandidater({
     antal: totalCount,
     medVand: facilityCounts.water,
     maaned: new Date().getMonth() + 1,
   });
-  const regionGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   // Stien er den kanoniske, ikke den fra params: /danmark/sjaelland-og-oeerne
   // redirecter til /danmark/sjaelland, og armen skal foelge den side folk
   // faktisk lander paa, ellers passer den ikke med affiliate_clicks.path.
@@ -466,13 +463,6 @@ export default async function DanmarkRegionPage({ params, searchParams }: PagePr
           })()}
 
           {/* FAQ with JSON-LD */}
-          <GuideTeaser
-            guides={regionGuider}
-            kilde="region"
-            heading={`Grej til en sheltertur ${prep} ${displayName}`}
-            intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-            visAlleLink
-          />
 
           <section className="mt-12 pt-8 border-t border-primary/10">
             <h2 className="font-serif text-xl font-bold text-primary mb-6">

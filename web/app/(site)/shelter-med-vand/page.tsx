@@ -17,8 +17,7 @@ import { REGION_SLUGS, REGION_NAMES, REGION_SHORT_NAMES } from "@/lib/cross-page
 import { LastVerifiedBadge } from "@/components/LastVerifiedBadge";
 import { SpeakableSchema } from "@/components/seo/SpeakableSchema";
 import { getSitePageModified } from "@/lib/content-dates";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { temaKandidater, resolveGuideLinks } from "@/lib/guide-links";
+import { temaKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 
 const VAND_FAQ: FaqItem[] = [
@@ -61,12 +60,10 @@ function shelterHref(
 }
 
 export default async function ShelterMedVandPage() {
-  // Temasiden har ét konkret emne, saa koblingen til guiderne er
-  // redaktionel og ikke en udfyldningsblok. Listen bor i lib/guide-links.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = temaKandidater("shelter-med-vand", new Date().getMonth() + 1);
-  const temaGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce("/shelter-med-vand", inFeedKandidater);
 
   const shelters = await getSheltersWithWater(50);
@@ -274,14 +271,6 @@ export default async function ShelterMedVandPage() {
             så brug den enkelte shelterside som sidste tjek før du planlægger turen.
           </p>
         </section>
-
-        <GuideTeaser
-          guides={temaGuider}
-          kilde="tema"
-          heading="Grej til shelterturen"
-          intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-          visAlleLink
-        />
 
         <section className="mt-12 pt-8 border-t border-primary/10">
           <h2 className="font-serif text-xl font-bold text-primary mb-6">

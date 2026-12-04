@@ -26,8 +26,7 @@ import { SpeakableSchema } from "@/components/seo/SpeakableSchema";
 import { CityDestinationSchema } from "@/components/seo/CityDestinationSchema";
 import { newestIsoDate } from "@/lib/content-dates";
 import { getCityEditorial } from "@/lib/city-editorial";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { resolveGuideLinks, stedKandidater } from "@/lib/guide-links";
+import { stedKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 
 interface PageProps {
@@ -256,19 +255,14 @@ export default async function ByPage({ params, searchParams }: PageProps) {
   }
   const kommuneLinks = [...kommuneMap.values()].slice(0, 3);
 
-  // Koebsguider valgt ud fra byens egne tal. En identisk blok paa alle 955
-  // by-sider ville vaere boilerplate, saa begrundelsen kommer fra hvor mange
-  // af netop disse pladser der mangler vand, og fra saesonen. Tallene er
-  // allerede beregnet ovenfor, saa det koster ingen ekstra query, og
-  // guide-titlerne er proces-cachet en time.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = stedKandidater({
     antal: shelters.length,
     medVand: withWater,
     maaned: new Date().getMonth() + 1,
   });
-  const stedGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce(`/by/${by_slug}`, inFeedKandidater);
 
   const byFaq = generatePlacePageFaq(placeName, {
@@ -381,16 +375,6 @@ export default async function ByPage({ params, searchParams }: PageProps) {
             kommuneLinks={kommuneLinks}
             usesMunicipalityExpansion={usesMunicipalityExpansion}
           />
-
-          <div className="mt-10">
-            <GuideTeaser
-              guides={stedGuider}
-              kilde="by"
-              heading={`Grej til en sheltertur ved ${placeName}`}
-              intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-              visAlleLink
-            />
-          </div>
 
           {shelters.length > 0 && (
             <section className="mt-12 pt-8 border-t border-primary/10">

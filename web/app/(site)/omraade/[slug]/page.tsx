@@ -19,10 +19,9 @@ import {
   prepositionForArea,
 } from "@/lib/area-db";
 import { faqToJsonLd, getAreaFaqItems } from "@/lib/faq";
-import { GuideTeaser } from "@/components/GuideTeaser";
 import { RedaktionelleSektioner } from "@/components/RedaktionelleSektioner";
 import { getAreaContent } from "@/lib/area-content";
-import { resolveGuideLinks, stedKandidater } from "@/lib/guide-links";
+import { stedKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 import { slugifySegment } from "@/lib/slug";
 import { canonicalMunicipalityHref } from "@/lib/municipality-by-redirects";
@@ -136,16 +135,14 @@ export default async function OmraadeSlugPage({ params }: PageProps) {
     bookable: shelters.filter((s) => isStructuredBookable(s)).length,
     water: medVand,
   });
-  // Samme mekanik som by-siderne: begrundelsen kommer fra omraadets egne tal,
-  // saa blokken ikke er den samme paa alle 19 omraadesider.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = stedKandidater({
     antal: shelters.length,
     medVand,
     maaned: new Date().getMonth() + 1,
   });
-  const omraadeGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce(`/omraade/${slug}`, inFeedKandidater);
 
   const featuredShelters = shelters.slice(0, 12);
@@ -430,16 +427,6 @@ export default async function OmraadeSlugPage({ params }: PageProps) {
           </section>
 
           <RedaktionelleSektioner sections={ekstra?.sections} />
-
-          <div className="mb-12">
-            <GuideTeaser
-              guides={omraadeGuider}
-              kilde="omraade"
-              heading={`Grej til en sheltertur ${prep} ${primaryName}`}
-              intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-              visAlleLink
-            />
-          </div>
 
           <AreaFaq
             areaName={primaryName}

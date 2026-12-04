@@ -18,8 +18,7 @@ import { REGION_SLUGS, REGION_NAMES, REGION_SHORT_NAMES } from "@/lib/cross-page
 import { LastVerifiedBadge } from "@/components/LastVerifiedBadge";
 import { SpeakableSchema } from "@/components/seo/SpeakableSchema";
 import { getSitePageModified } from "@/lib/content-dates";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { resolveGuideLinks, stedKandidater } from "@/lib/guide-links";
+import { stedKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 
 const TOILET_FAQ: FaqItem[] = [
@@ -68,17 +67,15 @@ const TOILET_LABELS: Record<string, string> = {
 
 export default async function ShelterMedToiletPage() {
   const shelters = await getSheltersWithToilet(50);
-  // Temasiden har rigtige pladser i haanden, saa blokken bruger de samme
-  // faktiske tal som by- og omraadesiderne frem for en fast liste.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = stedKandidater({
       antal: shelters.length,
       // Siden henter ikke vand-kolonnen, saa tallet er ukendt frem for 0.
       medVand: null,
       maaned: new Date().getMonth() + 1,
     });
-  const temaGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce("/shelter-med-toilet", inFeedKandidater);
 
   const lastVerified = getSitePageModified("/shelter-med-toilet");
@@ -299,14 +296,6 @@ export default async function ShelterMedToiletPage() {
             så klik videre til den enkelte shelterside, hvis du vil være helt sikker på faciliteterne.
           </p>
         </section>
-
-        <GuideTeaser
-          guides={temaGuider}
-          kilde="tema"
-          heading="Grej til shelterturen"
-          intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-          visAlleLink
-        />
 
         <section className="mt-12 pt-8 border-t border-primary/10">
           <h2 className="font-serif text-xl font-bold text-primary mb-6">

@@ -28,8 +28,7 @@ import { isStructuredBookable } from "@shared/lib/shelter-detail";
 import { generateMunicipalityPageFaq } from "@/lib/fakta-faq";
 import { faqToJsonLd } from "@/lib/faq";
 import type { Shelter } from "@/types/shelter";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { resolveGuideLinks, stedKandidater } from "@/lib/guide-links";
+import { stedKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 
 interface PageProps {
@@ -150,8 +149,6 @@ function shelterHref(region: string, kommune: string | null, slug: string): stri
   const m = kommune ? slugifySegment(kommune) : NO_KOMMUNE_SLUG;
   return `/danmark/${r}/${m}/${slug}`;
 }
-
-
 
 function MunicipalityProse({
   shelters,
@@ -291,16 +288,14 @@ export default async function DanmarkMunicipalityPage({ params }: PageProps) {
   const withWater = shelters.filter((s) => getWater(s) === true).length;
   const bookable = shelters.filter((s) => isStructuredBookable(s)).length;
   const freeCount = shelters.filter((s) => !isStructuredBookable(s)).length;
-  // Samme mekanik som by-siderne, inkl. taersklen paa fem pladser: de tynde
-  // kommunesider faar ingen blok.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = stedKandidater({
     antal: shelters.length,
     medVand: withWater,
     maaned: new Date().getMonth() + 1,
   });
-  const kommuneGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce(`/danmark/${regionSlug}/${municipalitySlug}`, inFeedKandidater);
 
   const quickAnswer = buildQuickAnswer(`I ${displayName} Kommune`, {
@@ -396,14 +391,6 @@ export default async function DanmarkMunicipalityPage({ params }: PageProps) {
           regionName={regionName}
           regionSlug={regionSlug}
           placeLinks={placeLinks}
-        />
-
-        <GuideTeaser
-          guides={kommuneGuider}
-          kilde="kommune"
-          heading={`Grej til en sheltertur i ${displayName}`}
-          intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-          visAlleLink
         />
 
         {/* FAQ with JSON-LD */}

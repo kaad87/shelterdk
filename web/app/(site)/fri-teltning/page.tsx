@@ -14,8 +14,6 @@ import { prepositionForRegionName } from "@/lib/area-db";
 import { slugifySegment } from "@/lib/slug";
 import { canonicalMunicipalityHref } from "@/lib/municipality-by-redirects";
 import { getRegionKommunePairs, getDistinctByLandingPages } from "@/lib/danmark-silo";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { temaKandidater, resolveGuideLinks } from "@/lib/guide-links";
 
 /**
  * /fri-teltning — Search Console sep. 2026: "fri teltning" (310 visn), "fri
@@ -97,11 +95,6 @@ function municipalityHrefForKommune(
 }
 
 export default async function FriTeltningPage() {
-  // Temasiden har ét konkret emne, saa koblingen til guiderne er
-  // redaktionel og ikke en udfyldningsblok. Listen bor i lib/guide-links.
-  const temaGuider = await resolveGuideLinks(temaKandidater("fri-teltning", new Date().getMonth() + 1)).catch(
-    () => []
-  );
 
   const areas = loadFriTeltningIndex();
   const { count, totalHa, kommuner } = summarize(areas);
@@ -264,14 +257,6 @@ export default async function FriTeltningPage() {
               </section>
             );
           })}
-
-          <GuideTeaser
-            guides={temaGuider}
-            kilde="tema"
-            heading="Grej til fri teltning"
-            intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-            visAlleLink
-          />
 
           <section className="mb-10 pt-8 border-t border-primary/10">
             <h2 className="font-serif text-2xl font-bold text-primary mb-5">Ofte stillede spørgsmål om fri teltning</h2>

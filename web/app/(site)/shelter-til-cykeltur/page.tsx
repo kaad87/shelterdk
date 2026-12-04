@@ -6,8 +6,6 @@ import { ChevronRight, Bike, MapPin, Ruler } from "lucide-react";
 import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
 import { faqToJsonLd, type FaqItem } from "@/lib/faq";
 import type { CuratedRouteIndex } from "@/types/curated-route";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { temaKandidater, resolveGuideLinks } from "@/lib/guide-links";
 
 export const revalidate = 86400;
 
@@ -70,11 +68,6 @@ function loadRouteIndex(): CuratedRouteIndex[] {
 
 // async for at kunne hente guide-titlerne. Siden prerendres stadig statisk.
 export default async function ShelterTilCykelturPage() {
-  // Temasiden har ét konkret emne, saa koblingen til guiderne er
-  // redaktionel og ikke en udfyldningsblok. Listen bor i lib/guide-links.
-  const temaGuider = await resolveGuideLinks(temaKandidater("shelter-til-cykeltur", new Date().getMonth() + 1)).catch(
-    () => []
-  );
 
   const allRoutes = loadRouteIndex();
 
@@ -241,13 +234,6 @@ export default async function ShelterTilCykelturPage() {
           </section>
 
           {/* FAQ */}
-          <GuideTeaser
-          guides={temaGuider}
-          kilde="tema"
-          heading="Grej til cykelturen"
-          intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-          visAlleLink
-        />
 
         <section className="mt-12 pt-8 border-t border-primary/10">
             <h2 className="font-serif text-xl font-bold text-primary mb-6">

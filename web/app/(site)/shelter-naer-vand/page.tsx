@@ -14,8 +14,7 @@ import { faqToJsonLd, type FaqItem } from "@/lib/faq";
 import { DataSummaryBlock } from "@/components/DataSummaryBlock";
 import { REGION_SLUGS, REGION_NAMES, REGION_SHORT_NAMES } from "@/lib/cross-page-config";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo-meta";
-import { GuideTeaser } from "@/components/GuideTeaser";
-import { temaKandidater, resolveGuideLinks } from "@/lib/guide-links";
+import { temaKandidater } from "@/lib/guide-links";
 import { hentInFeedAnnonce } from "@/lib/infeed-annonce";
 
 export const revalidate = 86400;
@@ -70,12 +69,10 @@ function shelterHref(region: string | null, kommune: string | null, slug: string
 }
 
 export default async function ShelterNaerVandPage() {
-  // Temasiden har ét konkret emne, saa koblingen til guiderne er
-  // redaktionel og ikke en udfyldningsblok. Listen bor i lib/guide-links.
-  // Kandidaterne bruges to steder: guide-blokken og in-feed-annoncen.
-  // Samme liste, saa kortet aldrig anbefaler noget andet end siden selv.
+  // Kandidaterne styrer in-feed-annoncens kort. Guide-blokken, der brugte
+  // samme liste, blev fjernet fra steds- og temasiderne 4/12-2026: 13 klik
+  // paa 26 dage, og siderne tabte placeringer i november-updaten.
   const inFeedKandidater = temaKandidater("shelter-naer-vand", new Date().getMonth() + 1);
-  const temaGuider = await resolveGuideLinks(inFeedKandidater).catch(() => []);
   const inFeedAnnonce = await hentInFeedAnnonce("/shelter-naer-vand", inFeedKandidater);
 
   const shelters = await getStrandShelters(50);
@@ -202,14 +199,6 @@ export default async function ShelterNaerVandPage() {
               <Link href="/danmark" className="text-accent hover:underline">udforsk alle shelters i Danmark</Link>.
             </p>
           </section>
-
-          <GuideTeaser
-          guides={temaGuider}
-          kilde="tema"
-          heading="Grej når du sover ved vandet"
-          intro="Vi scorer og prissammenligner udstyret, så du ved hvad der er værd at pakke."
-          visAlleLink
-        />
 
         <section className="mt-12 pt-8 border-t border-primary/10">
             <h2 className="font-serif text-xl font-bold text-primary mb-6">
