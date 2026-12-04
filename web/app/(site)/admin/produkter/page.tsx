@@ -40,7 +40,7 @@ async function fetchFilteredProducts(
   let q = supabase
     .from("affiliate_products")
     .select(
-      "id, retailer, brand, product_name, price, price_original, discount_pct, image_url, category_mapped, in_stock, is_blocked",
+      "id, retailer, brand, product_name, price, price_original, discount_pct, image_url:visningsbillede, category_mapped, in_stock, is_blocked",
       { count: "exact" }
     );
 

@@ -443,9 +443,9 @@ describe("guideHealth – doede produktbilleder", () => {
     const p = h.problems.find((x) => x.includes("billede der ikke svarer"));
     expect(p).toBeDefined();
     expect(p).toContain("Highlander Mull");
-    // Rettelsen er at skifte varen ud, ikke at rette raekken: synken
-    // skriver image_url igen hver nat.
-    expect(p).toContain("hver nat");
+    // Rettelsen er butikkens eget billede i display_image_url (synken
+    // skriver image_url igen hver nat), og meldingen skal pege paa vaerktoejet.
+    expect(p).toContain("saet-produktbillede");
   });
 
   it("taeller flere varer i det samme problem", () => {

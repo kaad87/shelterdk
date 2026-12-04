@@ -134,7 +134,7 @@ export function resolveAwards(entries: GuideEntryWithProduct[]): GuideEntryWithP
 }
 
 const PRODUCT_COLS =
-  "id, retailer, brand, product_name, display_name, display_brand, ean, description, category_mapped, price, price_original, discount_pct, in_stock, stock_count, image_url, affiliate_url, is_blocked, shipping_cost, updated_at, last_seen_at, specs";
+  "id, retailer, brand, product_name, display_name, display_brand, ean, description, category_mapped, price, price_original, discount_pct, in_stock, stock_count, image_url:visningsbillede, affiliate_url, is_blocked, shipping_cost, updated_at, last_seen_at, specs";
 
 export async function getPublishedGuides(): Promise<BuyingGuide[]> {
   const sb = getServiceClient();

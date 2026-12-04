@@ -13,12 +13,18 @@ import { brugbartBillede } from "@/lib/affiliate-billede";
  * alt-teksten i, baade paa guidekortene, i sammenligningstabellen og paa
  * produktsiden.
  *
- * Det kan ikke rettes i databasen: synken skriver image_url igen hver nat
+ * image_url kan ikke rettes i databasen: synken skriver den igen hver nat
  * (scripts/sync-affiliate-products.ts), saa en rettet raekke er vaek kl. 03.
  * Det kan heller ikke loeses ved at laane et andet produktfoto. Kun 4 af de
  * 11 findes overhovedet hos en anden butik, og de fire er andre farver
  * (Spork "rockyred" i stedet for BIO). Paa et affiliate-site er billedet et
  * koebssignal, saa et forkert foto er vaerre end ingen foto.
+ *
+ * Det der KAN rettes er hvilken fil fra samme butik der vises: butikkens egen
+ * side har det rigtige billede i og:image, og det gemmes i
+ * display_image_url (migration 069, scripts/saet-produktbillede.ts). src er
+ * allerede det rigtige her, fordi laesekoden beder om
+ * `image_url:visningsbillede`.
  *
  * Reserven er derfor et neutralt felt i samme stoerrelse som billedet, saa
  * opstillingen ikke skrider. Den daekker ogsaa den naeste butik der rydder

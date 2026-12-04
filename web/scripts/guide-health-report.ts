@@ -105,13 +105,15 @@ async function main() {
     last_seen_at: string | null; retailer: string | null;
     product_name: string; brand: string | null;
     display_name: string | null; display_brand: string | null;
+    /** Det billede siden viser: display_image_url hvis sat, ellers feedets (migration 069). */
+    image_url: string | null;
   }>();
   // Samme grund som ovenfor: et fejlet opslag efterlod produkterne ude af
   // kortet, og de faldt derefter tilbage på inStock:false/isBlocked:true —
   // altså blev sunde varer meldt døde.
   for (let i = 0; i < ids.length; i += 200) {
     const { data, error } = await sb.from("affiliate_products")
-      .select("id, in_stock, is_blocked, last_seen_at, retailer, product_name, brand, display_name, display_brand, image_url")
+      .select("id, in_stock, is_blocked, last_seen_at, retailer, product_name, brand, display_name, display_brand, image_url:visningsbillede")
       .in("id", ids.slice(i, i + 200));
     if (error) throw new Error(`affiliate_products: ${error.message}`);
     for (const p of data ?? []) produkter.set(p.id, p);
@@ -142,6 +144,10 @@ async function main() {
   // Doede produktbilleder. ProduktBillede viser et neutralt felt i stedet
   // for en brudt billedkasse, saa siden ser hel ud, men varen staar uden
   // foto. Det skal meldes, ellers forsvinder problemet bare.
+  //
+  // image_url er her `visningsbillede`, altsaa det billede siden faktisk
+  // viser. Har en vare faaet et manuelt billede, er det det der tjekkes, og
+  // doer det ogsaa, meldes varen igen.
   //
   // Kun varer i UDGIVNE guider tjekkes, altsaa 362 kald og ikke 18.000.
   // Browseren koder selv mellemrum og ikke-ASCII i stien; fetch goer ikke,

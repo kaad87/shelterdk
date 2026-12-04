@@ -162,7 +162,7 @@ export async function hentGuideVarer(): Promise<Map<string, GuideVare[]>> {
         .from("buying_guides")
         .select(
           "slug, buying_guide_entries(rank, affiliate_products(id, product_name, brand, " +
-            "display_name, display_brand, price, price_original, discount_pct, image_url, " +
+            "display_name, display_brand, price, price_original, discount_pct, image_url:visningsbillede, " +
             "affiliate_url, in_stock, is_blocked, retailer, category_mapped))"
         )
         .eq("status", "published");

@@ -26,6 +26,13 @@
  * den ser efter et BRUGBART billede og ikke kun efter en doed URL. Uden det
  * ville guiderne stille og roligt miste deres produktfotos, og et produktfoto
  * er et koebssignal.
+ *
+ * LOESNINGEN pr. vare (4. december 2026): butikkens egen produktside peger i
+ * og:image paa den fil der faktisk findes. Den gemmes i
+ * affiliate_products.display_image_url (migration 069), som synken ikke
+ * roerer, og siderne laeser `visningsbillede`, der tager den foer feedets.
+ * scripts/saet-produktbillede.ts finder og gemmer dem med butiksside() og
+ * ogBillede() herunder.
  */
 
 /** Hvidt tegn hvor som helst i en URL. Kodet mellemrum (%20) er i orden. */
@@ -41,4 +48,67 @@ export function brugbartBillede(url: string | null | undefined): string | null {
   if (!u) return null;
   if (RAAT_MELLEMRUM.test(u)) return null;
   return u;
+}
+
+/**
+ * Butikkens egen produktside, laest ud af et partner-ads-link.
+ *
+ * Linket er `partner-ads.com/dk/klikbanner.php?...&htmlurl=<butikkens side>`.
+ * Tracking-linket maa ALDRIG hentes af et script: hvert kald registreres som
+ * et klik paa vores konto. Derfor laeses adressen ud af parameteren, og kun
+ * butikkens egen side hentes. Null hvis linket ikke har en htmlurl, eller
+ * hvis den ikke er en http(s)-adresse.
+ */
+export function butiksside(affiliateUrl: string | null | undefined): string | null {
+  if (!affiliateUrl) return null;
+  let side: string | null;
+  try {
+    side = new URL(affiliateUrl).searchParams.get("htmlurl");
+  } catch {
+    return null;
+  }
+  if (!side) return null;
+  try {
+    const u = new URL(side);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+const OG_IMAGE = [
+  /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/i,
+  /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/i,
+];
+
+/**
+ * Produktbilledet fra butikkens side, som en URL der kan gemmes.
+ *
+ * Feedet bygger sin billed-URL ud af varens titel, men butikkens egen side
+ * peger i og:image paa den fil der faktisk ligger paa serveren. Det er
+ * samme produkt og samme foto, ikke et laant billede fra en anden vare.
+ *
+ * URL'en normaliseres med `new URL().href`, saa ikke-ASCII i filnavnet
+ * ("Stol-–-Treklife-Low-back-UL-Chair-3-1.jpg") bliver procentkodet. En
+ * relativ adresse loeses mod siden. Null hvis siden ikke har et og:image,
+ * eller hvis det ikke er en http(s)-adresse der kan bruges.
+ */
+export function ogBillede(html: string, sideUrl: string): string | null {
+  for (const moenster of OG_IMAGE) {
+    const m = html.match(moenster);
+    if (!m) continue;
+    const raa = m[1]
+      .replace(/&amp;/g, "&")
+      .replace(/&#0?38;/g, "&")
+      .replace(/&quot;/g, '"')
+      .trim();
+    try {
+      const u = new URL(raa, sideUrl);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+      return brugbartBillede(u.href);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }

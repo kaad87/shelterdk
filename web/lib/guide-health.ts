@@ -351,14 +351,15 @@ export function guideHealth(input: HealthInput, now: Date = new Date()): GuideHe
   // Siden viser et neutralt felt i stedet for en brudt billedkasse, naar
   // URL'en er doed (components/ProduktBillede.tsx). Det er pointen med
   // reserven, men den goer ogsaa problemet usynligt, og et produktfoto er et
-  // koebssignal. Derfor meldes det her, saa varen kan skiftes ud.
+  // koebssignal. Derfor meldes det her, saa varen kan faa et manuelt billede
+  // (display_image_url, migration 069) eller skiftes ud.
   const udenBillede = input.entries.filter((e) => e.billedeDoedt);
   if (udenBillede.length) {
     const navne = udenBillede.map((e) => e.navn).filter(Boolean).join(", ");
     problems.push(
       `${udenBillede.length} vare(r) har et billede der ikke svarer` +
         (navne ? `: ${navne}` : "") +
-        " — feedet skriver URL'en igen hver nat, saa varen skal skiftes ud"
+        ". Hent butikkens eget billede med scripts/saet-produktbillede.ts, eller skift varen ud"
     );
   }
   if (buyable < MIN_BUYABLE) problems.push(`kun ${buyable} produkter kan købes`);
