@@ -22,9 +22,13 @@
  * - Billedet gemmes kun, hvis det svarer 200 med en billed-content-type.
  * - Er samme og:image fundet for flere forskellige varer, er det sidens
  *   standardbillede (logo el.lign.) og ikke produktets, og ingen af dem faar det.
+ * - Staar under halvdelen af varens ord i billedets filnavn, gemmes det ikke
+ *   automatisk (filnavnLighed). og:image kan vaere en anden vare: Stanley-
+ *   krusets side pegede 4/12-2026 paa en termoflaske. Saa listes det til
+ *   gennemsyn, og et billede man har set, saettes med --id/--url.
  */
 import { createClient } from "@supabase/supabase-js";
-import { brugbartBillede, butiksside, ogBillede } from "../lib/affiliate-billede";
+import { brugbartBillede, butiksside, filnavnLighed, ogBillede } from "../lib/affiliate-billede";
 
 try {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -43,6 +47,8 @@ const sb = createClient(url, key, { auth: { persistSession: false } });
 
 const UA = "Mozilla/5.0 (compatible; ShelterDK-billedtjek)";
 const PAUSE_MS = 1500;
+/** Mindste andel af varens ord i filnavnet for at gemme uden at se billedet. */
+const MIN_LIGHED = 0.5;
 
 type Vare = {
   id: string;
@@ -120,6 +126,19 @@ async function manuel(gem: boolean) {
       console.error(`Billedet svarer ikke med 200 og en billed-type: ${ny}`);
       process.exit(1);
     }
+    // Manuelt valgt billede gemmes, men et lavt tal skal ses. Varenavnet
+    // hentes kun til denne advarsel.
+    const { data } = await sb.from("affiliate_products").select("product_name").eq("id", id).maybeSingle();
+    if (!data) {
+      console.error(`Ingen vare med id ${id}`);
+      process.exit(1);
+    }
+    const lighed = filnavnLighed(ren, data.product_name);
+    if (lighed < MIN_LIGHED) {
+      console.warn(
+        `Advarsel: kun ${Math.round(lighed * 100)} % af ordene i "${data.product_name}" staar i filnavnet. Tjek at billedet viser varen.`
+      );
+    }
   }
   console.log(`${id}: display_image_url -> ${ny ?? "(null, altsaa feedets billede)"}`);
   if (gem) await skriv(id, ny ? new URL(ny).href : null);
@@ -169,6 +188,13 @@ async function automatisk(gem: boolean) {
     const billede = ogBillede(html, side);
     if (!billede) {
       udenFund.push(`${v.id}: intet og:image paa ${side}`);
+      continue;
+    }
+    const lighed = filnavnLighed(billede, v.product_name);
+    if (lighed < MIN_LIGHED) {
+      udenFund.push(
+        `${v.id}: filnavnet ligner ikke varen (${Math.round(lighed * 100)} % af ordene), se billedet og saet det med --id/--url: ${billede}`
+      );
       continue;
     }
     if (!(await billedeSvarer(billede))) {

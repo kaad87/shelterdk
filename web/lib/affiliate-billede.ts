@@ -76,6 +76,47 @@ export function butiksside(affiliateUrl: string | null | undefined): string | nu
   }
 }
 
+/** Ord til sammenligning: smaa bogstaver, aeoeaa som WordPress skriver dem. */
+function ord(tekst: string): Set<string> {
+  const ren = tekst
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "oe")
+    .replace(/å/g, "aa")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "");
+  return new Set(ren.split(/[^a-z0-9]+/).filter((o) => o.length >= 3 && /[a-z]/.test(o)));
+}
+
+/**
+ * Andelen af varens ord der staar i billedets filnavn, fra 0 til 1.
+ *
+ * og:image er ikke altid produktets billede. Den 4. december 2026 pegede
+ * backpackerlifes side for Stanley Everyday Camp Mug paa en Stanley-
+ * termoflaske; kun "stanley" gik igen (1 af 6 ord), mens galleriets billede
+ * af kruset havde 4 af 6. Backpackerlife og outmore navngiver filerne efter
+ * varen (89 og 95 % af feedets billeder har mindst halvdelen af ordene), saa
+ * et lavt tal betyder "se paa det foer det gemmes". Outdoortid navngiver dem
+ * ikke efter varen og faar altid et lavt tal.
+ *
+ * Fanger IKKE en anden stoerrelse af samme model: Nevada 2.1's side viser
+ * "Nevada 4.1 - 4 personer", og alle ordene gaar igen.
+ */
+export function filnavnLighed(billedUrl: string, produktnavn: string): number {
+  const varensOrd = ord(produktnavn);
+  if (varensOrd.size === 0) return 0;
+  let filnavn: string;
+  try {
+    filnavn = decodeURIComponent(new URL(billedUrl).pathname.split("/").pop() ?? "");
+  } catch {
+    return 0;
+  }
+  const filensOrd = ord(filnavn.replace(/\.[a-z0-9]+$/i, ""));
+  let fundet = 0;
+  for (const o of varensOrd) if (filensOrd.has(o)) fundet++;
+  return fundet / varensOrd.size;
+}
+
 const OG_IMAGE = [
   /<meta[^>]+property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/i,
   /<meta[^>]+content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/i,

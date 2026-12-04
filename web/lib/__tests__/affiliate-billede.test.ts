@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { brugbartBillede, butiksside, ogBillede } from "../affiliate-billede";
+import { brugbartBillede, butiksside, filnavnLighed, ogBillede } from "../affiliate-billede";
 
 /**
  * URL'erne herunder er de faktiske vaerdier fra feedet den 14. november 2026.
@@ -117,5 +117,42 @@ describe("ogBillede", () => {
 
   it("giver null uden og:image", () => {
     expect(ogBillede("<html><head></head></html>", side)).toBeNull();
+  });
+});
+
+describe("filnavnLighed", () => {
+  // Faktiske par fra backpackerlife den 4. december 2026.
+  const stanley = "Termokop - Stanley Everyday Camp Mug - 0,35L";
+
+  it("afviser kruset sides og:image, der er en termoflaske", () => {
+    const flaske =
+      "https://backpackerlife.dk/wp-content/uploads/2024/01/Termoflaske-%E2%80%93-Stanley-Legendary-Classic-Bottle-%E2%80%93-0.94L-Blaa-4.jpg";
+    expect(filnavnLighed(flaske, stanley)).toBeLessThan(0.5);
+  });
+
+  it("godtager galleriets billede af selve kruset", () => {
+    const krus =
+      "https://backpackerlife.dk/wp-content/uploads/2024/01/Termokop-%E2%80%93-Stanley-Legendary-Camp-Mug-%E2%80%93-035L-2.png";
+    expect(filnavnLighed(krus, stanley)).toBeGreaterThanOrEqual(0.5);
+  });
+
+  it("omskriver aeoeaa som WordPress goer i filnavne", () => {
+    const wiz =
+      "https://backpackerlife.dk/wp-content/uploads/2025/03/Pandelampe-til-boern-%E2%80%93-Black-Diamond-Wiz-11.png";
+    expect(filnavnLighed(wiz, "Pandelampe til børn  -  Black Diamond Wiz")).toBe(1);
+  });
+
+  it("ser bort fra mappenavne, stoerrelsessuffiks og filendelse", () => {
+    const u = "https://x.dk/wp-content/uploads/2023/10/Stol-Treklife-Low-back-UL-Chair-3-1-1080x1080.jpg";
+    expect(filnavnLighed(u, "Stol - Treklife Low-back UL Chair")).toBe(1);
+  });
+
+  it("giver 0 for et filnavn uden varens ord", () => {
+    expect(filnavnLighed("https://x.dk/Original-65-1.jpg", "Vandrestave - Black Diamond Trail Vista FLZ")).toBe(0);
+  });
+
+  it("giver 0 for et navn uden brugbare ord og for en ugyldig URL", () => {
+    expect(filnavnLighed("https://x.dk/a.jpg", "- 12 -")).toBe(0);
+    expect(filnavnLighed("ikke en url", "Stanley Camp Mug")).toBe(0);
   });
 });
