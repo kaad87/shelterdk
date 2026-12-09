@@ -3,6 +3,8 @@ export {
   getLongDescription,
   getCapacity,
   getAddress,
+  getStreetAddress,
+  getPostalCode,
   buildSeoTitle,
   buildShelterDescription,
   getCity,

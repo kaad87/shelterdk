@@ -7,6 +7,9 @@ import {
   isValidImageUrl,
   getLongDescription,
   getCity,
+  getAddress,
+  getStreetAddress,
+  getPostalCode,
   getOwner,
   getResolvedBookingModel,
   isBookable,
@@ -203,5 +206,34 @@ describe("getResolvedPhotoUrls (Google-billeder sidst)", () => {
 
   it("ikke-Google først: uændret", () => {
     expect(getResolvedPhotoUrls(mk({ image_urls: [GEOFA, LH3] }), REF)).toEqual([GEOFA, LH3]);
+  });
+});
+
+describe("getAddress", () => {
+  const raw = (r: Record<string, unknown>) => mk({ geofa_raw: r } as Partial<Shelter>);
+
+  it("viser vej, husnummer, postnummer og by", () => {
+    // Hedeskoven, december 2026: naboerne meldte om gaester der koerte forkert.
+    const s = raw({ vejnavn: "Vembvej", husnr: "27A", postnr: "7500", postnr_by: "Holstebro" });
+    expect(getAddress(s)).toBe("Vembvej 27A, 7500 Holstebro");
+    expect(getStreetAddress(s)).toBe("Vembvej 27A");
+    expect(getPostalCode(s)).toBe("7500");
+  });
+
+  it("taaler postnummer som tal", () => {
+    expect(getPostalCode(raw({ postnr: 9670 }))).toBe("9670");
+  });
+
+  it("viser ikke et husnummer uden vejnavn", () => {
+    expect(getAddress(raw({ vejnavn: "", husnr: "1A", postnr: "7860", postnr_by: "Spøttrup" }))).toBe("7860 Spøttrup");
+  });
+
+  it("dropper et husnummer GeoFA har skrevet forkert", () => {
+    expect(getStreetAddress(raw({ vejnavn: "Strandvej", husnr: "1 og" }))).toBe("Strandvej");
+  });
+
+  it("giver null uden adressedata", () => {
+    expect(getAddress(raw({}))).toBeNull();
+    expect(getPostalCode(raw({ postnr: "75" }))).toBeNull();
   });
 });

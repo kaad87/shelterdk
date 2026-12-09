@@ -58,13 +58,40 @@ export function getCapacity(shelter: Shelter): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/** Adresse: vejnavn + postnr_by. */
-export function getAddress(shelter: Shelter): string | null {
+/** Husnummer som "27A" eller "2-4"; GeoFA har ogsaa vaerdier som "1 og". */
+const HUSNR = /^\d+[A-Za-z]?(?:-\d+[A-Za-z]?)?$/;
+
+/**
+ * Vej og husnummer, fx "Vembvej 27A". Et husnummer uden vejnavn vises ikke:
+ * "27A" alene siger intet, og GeoFA har en del af dem.
+ */
+export function getStreetAddress(shelter: Shelter): string | null {
   const raw = RAW(shelter);
   const vej = getStr(raw, "vejnavn");
-  const post = getStr(raw, "postnr_by");
-  if (vej && post) return `${vej}, ${post}`;
-  return vej || post || null;
+  if (!vej) return null;
+  const husnr = getStr(raw, "husnr");
+  return husnr && HUSNR.test(husnr) ? `${vej} ${husnr}` : vej;
+}
+
+/** Firecifret postnummer. GeoFA gemmer det som tekst eller tal. */
+export function getPostalCode(shelter: Shelter): string | null {
+  const v = RAW(shelter).postnr;
+  const s = typeof v === "number" ? String(v) : typeof v === "string" ? v.trim() : "";
+  return /^\d{4}$/.test(s) ? s : null;
+}
+
+/**
+ * Adresse: "Vembvej 27A, 7500 Holstebro". Uden husnummer og postnummer
+ * kunne folk ikke slaa den op i en GPS, og Hedeskovens naboer meldte i
+ * december 2026 om gaester der koerte forkert.
+ */
+export function getAddress(shelter: Shelter): string | null {
+  const gade = getStreetAddress(shelter);
+  const by = getStr(RAW(shelter), "postnr_by");
+  const postnr = getPostalCode(shelter);
+  const postBy = by ? (postnr ? `${postnr} ${by}` : by) : null;
+  if (gade && postBy) return `${gade}, ${postBy}`;
+  return gade || postBy || null;
 }
 
 /** By/kommune til visning (kommune-kolonnen eller udledt af geofa_raw). Viser aldrig rene tal (kommunekoder). */

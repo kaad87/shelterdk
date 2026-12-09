@@ -5,7 +5,8 @@ import {
   getWater,
   getPhotoUrls,
   getLongDescription,
-  getAddress,
+  getStreetAddress,
+  getPostalCode,
   getCity,
   getPayment,
   stripHtml,
@@ -79,8 +80,15 @@ export function ShelterSchema({
   const toilet = getToilet(shelter);
   const water = getWater(shelter);
   const images = getPhotoUrls(shelter);
-  const streetAddress = getAddress(shelter);
-  const locality = getCity(shelter) ?? shelter.kommune?.trim() ?? shelter.place?.trim() ?? null;
+  const streetAddress = getStreetAddress(shelter);
+  const postalCode = getPostalCode(shelter);
+  // Med en gadeadresse skal byen vaere postbyen, ellers peger strukturdata paa
+  // en anden by end adressen (Hedeskoven: Vembvej 27A ligger i 7500 Holstebro,
+  // ikke i Idom Kirkeby som place siger).
+  const postBy = (shelter.geofa_raw as Record<string, unknown> | null)?.postnr_by;
+  const locality =
+    (streetAddress && typeof postBy === "string" && postBy.trim() ? postBy.trim() : null) ??
+    getCity(shelter) ?? shelter.kommune?.trim() ?? shelter.place?.trim() ?? null;
   const region = (shelter.region ?? "").trim();
   const payment = getPayment(shelter);
 
@@ -179,6 +187,7 @@ export function ShelterSchema({
     addressCountry: "DK",
   };
   if (streetAddress) addressObj.streetAddress = streetAddress;
+  if (postalCode) addressObj.postalCode = postalCode;
   if (locality) addressObj.addressLocality = locality;
   if (region && region !== "Danmark") addressObj.addressRegion = region;
 
