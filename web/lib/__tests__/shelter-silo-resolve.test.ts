@@ -168,19 +168,20 @@ describe("statuskoden skal afgøres før render-streamen", () => {
     expect(existsSync(path.join(REPO_WEB_ROOT, SEGMENT, "not-found.tsx"))).toBe(false);
   });
 
-  it("har dynamicParams = false, så 404-kroppen ikke er tom", () => {
-    // Det er dét der giver en 404 med synligt indhold: Next svarer uden at
-    // rendere siden. Med true var kroppen tom, uanset hvor notFound() stod —
-    // også med et not-found.tsx i segmentet.
+  it("har dynamicParams = true, saa en genopfrisket side ikke bliver 404", () => {
+    // Med false svarede siden 404 for alle efter revalidatePath (ejer-
+    // redigeringer, /api/revalidate), indtil naeste deploy: Next 14.2 smider
+    // NoFallbackError naar der ikke er en cache-entry og fallback er false.
+    // Ramte Hedeskoven 9/12-2026. Prisen er en tom krop paa 404 for ukendte
+    // slugs; statuskoden er stadig 404, fordi notFound() staar i generateMetadata.
     const code = read("page.tsx");
-    expect(code).toMatch(/export const dynamicParams = false/);
-    expect(code).not.toMatch(/export const dynamicParams = true/);
+    expect(code).toMatch(/export const dynamicParams = true/);
+    expect(code).not.toMatch(/export const dynamicParams = false/);
   });
 
   it("har static params der daekker hver levende shelter-slug", () => {
-    // Med dynamicParams = false er generateStaticParams den ENESTE kilde til
-    // hvilke shelter-URL'er der findes. Mangler en slug, er siden 404 — derfor
-    // skal filteret matche sitemappets (begge udelader kun dubletter).
+    // Static params bestemmer hvilke shelter-sider der bygges paa forhaand;
+    // filteret skal matche sitemappets (begge udelader kun dubletter).
     const silo = readFileSync(path.join(REPO_WEB_ROOT, "lib/danmark-silo.ts"), "utf8");
     const fn = silo.slice(silo.indexOf("export async function getSheltersForStaticParams"));
     expect(fn).toContain('is("duplicate_of_shelter_id", null)');
