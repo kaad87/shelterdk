@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getDistinctRegions, slugifySegment, NO_KOMMUNE_SLUG, getMunicipalitiesWithCounts } from "@/lib/danmark-silo";
 import { createPublicClient } from "@/utils/supabase/server-public";
 import { segmentSlugToName } from "@/lib/slug";
+import { kraevKandidater } from "@/lib/route-404";
 import { canonicalMunicipalityHref } from "@/lib/municipality-by-redirects";
 import { getSheltersPage, SOEG_PAGE_SIZE, type SoegFilters, type MapBbox } from "@/lib/soeg-db";
 import { enrichSheltersWithGooglePhotoRef } from "@/lib/google-photo";
@@ -44,7 +45,10 @@ interface PageProps {
   }>;
 }
 
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata, foer render-streamen,
+// og kun de slugs generateStaticParams laver svarer (se erKanoniskRegionSlug).
+export const dynamicParams = true;
 
 /** ISR: cache og revalider hver 24. time. */
 export const revalidate = 86400;
@@ -64,6 +68,15 @@ function resolveRegionName(regionSlug: string, regions: string[]): string | null
 function resolveCanonicalRegionSlug(regionName: string, fallbackSlug: string): string {
   const mapped = Object.entries(REGION_NAMES).find(([, name]) => name === regionName)?.[0];
   return mapped ?? fallbackSlug;
+}
+
+/**
+ * Samme maengde som generateStaticParams. resolveRegionName er lempelig
+ * (store bogstaver, gamle slugs), og uden dette tjek ville de varianter svare
+ * 200 som dubletter nu hvor dynamicParams er true.
+ */
+function erKanoniskRegionSlug(regionSlug: string, regionName: string): boolean {
+  return regionSlug === resolveCanonicalRegionSlug(regionName, slugifySegment(regionName));
 }
 
 function parseFilters(params: Awaited<PageProps["searchParams"]>): SoegFilters {
@@ -98,9 +111,9 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { region: regionSlug } = await params;
-  const regions = await getDistinctRegions();
+  const regions = kraevKandidater(await getDistinctRegions(), "regioner");
   const regionName = resolveRegionName(regionSlug, regions);
-  if (!regionName) return { title: { absolute: "Region ikke fundet" } };
+  if (!regionName || !erKanoniskRegionSlug(regionSlug, regionName)) notFound();
   const prep = prepositionForRegionName(regionName);
   // Titel/H1 bruger den korte form ("Sjælland", ikke "Sjælland og Øerne") —
   // det er formen folk søger på. DB-opslag bruger stadig regionName.
@@ -149,7 +162,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function DanmarkRegionPage({ params, searchParams }: PageProps) {
   const { region: regionSlug } = await params;
   const urlParams = await searchParams;
-  const regions = await getDistinctRegions();
+  const regions = kraevKandidater(await getDistinctRegions(), "regioner");
   const regionName = resolveRegionName(regionSlug, regions);
   // MAA kunne naa at saette 404: segmentet havde foer en route-level
   // loading.tsx, og den laegger en Suspense-graense om siden, saa svaret var
@@ -164,6 +177,7 @@ export default async function DanmarkRegionPage({ params, searchParams }: PagePr
   // men en helt tom 404-side (app/not-found.tsx rendrede ikke). Soestersiden
   // [municipality] har heller ingen loading.tsx og svarer korrekt 404.
   if (!regionName) notFound();
+  if (!erKanoniskRegionSlug(regionSlug, regionName)) notFound();
   const canonicalRegionSlug = resolveCanonicalRegionSlug(regionName, regionSlug);
   // Kommune- og shelter-ruterne genereres under slugifySegment(regionName)
   // (fx "sjaelland-og-oeerne"), IKKE den korte kanoniske region-slug

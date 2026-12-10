@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { kraevKandidater } from "@/lib/route-404";
 import { cache } from "react";
 import { BreadcrumbSchema } from "@/components/seo/BreadcrumbSchema";
 import { ShelterListSchema } from "@/components/seo/ShelterListSchema";
@@ -48,7 +49,9 @@ interface PageProps {
   }>;
 }
 
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata, foer render-streamen.
+export const dynamicParams = true;
 
 export const revalidate = 86400;
 
@@ -78,15 +81,21 @@ export async function generateStaticParams() {
   return places.map(({ place }) => ({ by_slug: slugifySegment(place) }));
 }
 
+/**
+ * Kun de slugs generateStaticParams laver svarer. segmentSlugToName er
+ * lempelig (store bogstaver, gamle slugs), og uden det eksakte tjek ville de
+ * varianter svare 200 som dubletter nu hvor dynamicParams er true.
+ */
 const resolvePlaceName = cache(async (slug: string): Promise<string | null> => {
-  const places = await getDistinctByLandingPages(1);
-  return segmentSlugToName(slug, places.map((p) => p.place));
+  const places = kraevKandidater(await getDistinctByLandingPages(1), "byer");
+  const name = segmentSlugToName(slug, places.map((p) => p.place));
+  return name && slugifySegment(name) === slug ? name : null;
 });
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { by_slug } = await params;
   const placeName = await resolvePlaceName(by_slug);
-  if (!placeName) return { title: { absolute: "By ikke fundet" } };
+  if (!placeName) notFound();
 
   const { shelters, usesMunicipalityExpansion } = await getByLandingData(placeName);
   const count = shelters.length;
@@ -224,7 +233,8 @@ export default async function ByPage({ params, searchParams }: PageProps) {
     await enrichSheltersWithGooglePhotoRef(mergedShelters)
   );
 
-  if (shelters.length === 0) notFound();
+  // Byen er i listen, fordi den har shelters; en tom liste er en fejl.
+  kraevKandidater(shelters, `shelters i ${placeName}`);
 
   const withToilet = shelters.filter((s) => {
     const t = getToilet(s);

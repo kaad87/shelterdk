@@ -31,7 +31,10 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata, foer render-streamen.
+// getAreaBySlug kaster ved fejl og giver kun null, naar omraadet ikke findes.
+export const dynamicParams = true;
 
 export const revalidate = 86400;
 
@@ -71,9 +74,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const area = await getAreaBySlug(slug);
-  if (!area) {
-    return { title: { absolute: "Område ikke fundet | ShelterDK" } };
-  }
+  if (!area) notFound();
 
   const prep = prepositionForArea(area);
   const { primaryName, secondaryName } = getAreaDisplayParts(area.name);

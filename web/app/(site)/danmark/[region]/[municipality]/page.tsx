@@ -19,7 +19,8 @@ import { enrichSheltersWithGooglePhotoRef } from "@/lib/google-photo";
 import { segmentSlugToName } from "@/lib/slug";
 import { canonicalRegionSlug } from "@/lib/cross-page-config";
 import { prepositionForRegionName } from "@/lib/area-db";
-import { Fragment } from "react";
+import { Fragment, cache } from "react";
+import { kraevKandidater } from "@/lib/route-404";
 import { ShelterCard } from "@/components/ShelterCard";
 import { InFeedSlot } from "@/components/InFeedSlot";
 import { showInFeedAdAt, inFeedMaks, inFeedAdIndex } from "@/lib/adsense";
@@ -35,7 +36,10 @@ interface PageProps {
   params: Promise<{ region: string; municipality: string }>;
 }
 
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata via resolveKommune, der
+// kun godtager de slugs generateStaticParams laver.
+export const dynamicParams = true;
 
 /** ISR: cache og revalider hver 24. time. */
 export const revalidate = 86400;
@@ -59,6 +63,41 @@ export const revalidate = 86400;
  */
 const MIN_SHELTERE_FOR_SIDE = 1;
 const MIN_SHELTERE_FOR_INDEKSERING = 2;
+
+/**
+ * Region og kommune for en URL, eller null for 404. Samme maengde som
+ * generateStaticParams: segmentSlugToName er lempelig (store bogstaver, gamle
+ * slugs), saa slug'en skal ogsaa vaere den eksakte. Tomme lister kaster, for
+ * de betyder et fejlet opslag, og et 404 ville blive gemt i et doegn.
+ */
+const resolveKommune = cache(
+  async (
+    regionSlug: string,
+    municipalitySlug: string
+  ): Promise<{ regionName: string; municipalityName: string | null } | null> => {
+    const pairs = kraevKandidater(await getRegionKommunePairs(2), "region/kommune-par");
+    const regions = [...new Set(pairs.map((p) => p.region))];
+    const regionName = segmentSlugToName(regionSlug, regions);
+    if (!regionName || slugifySegment(regionName) !== regionSlug) return null;
+
+    if (municipalitySlug === NO_KOMMUNE_SLUG) {
+      const alle = kraevKandidater(
+        await getRegionKommunePairs(MIN_SHELTERE_FOR_SIDE),
+        "region/kommune-par"
+      );
+      const findes = alle.some((p) => p.region === regionName && !p.kommune);
+      return findes ? { regionName, municipalityName: null } : null;
+    }
+
+    const municipalities = kraevKandidater(
+      await getMunicipalitiesInRegion(regionName, MIN_SHELTERE_FOR_SIDE),
+      `kommuner i ${regionName}`
+    );
+    const municipalityName = segmentSlugToName(municipalitySlug, municipalities);
+    if (!municipalityName || slugifySegment(municipalityName) !== municipalitySlug) return null;
+    return { regionName, municipalityName };
+  }
+);
 
 async function getMunicipalityPageContext(
   regionName: string,
@@ -95,16 +134,10 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { region: regionSlug, municipality: municipalitySlug } = await params;
-  const pairs = await getRegionKommunePairs(2);
-  const regions = [...new Set(pairs.map((p) => p.region))];
-  const regionName = segmentSlugToName(regionSlug, regions);
-  if (!regionName) return { title: { absolute: "Region ikke fundet" } };
-  const municipalities = await getMunicipalitiesInRegion(regionName, MIN_SHELTERE_FOR_SIDE);
-  const municipalityName =
-    municipalitySlug === NO_KOMMUNE_SLUG
-      ? "Ukendt kommune"
-      : segmentSlugToName(municipalitySlug, municipalities);
-  if (!municipalityName) return { title: { absolute: "Kommune ikke fundet" } };
+  const kommune = await resolveKommune(regionSlug, municipalitySlug);
+  if (!kommune) notFound();
+  const { regionName } = kommune;
+  const municipalityName = kommune.municipalityName ?? "Ukendt kommune";
   const { shelters, redirectBySlug } = await getMunicipalityPageContext(
     regionName,
     municipalityName === "Ukendt kommune" ? null : municipalityName
@@ -254,17 +287,9 @@ function MunicipalityProse({
 
 export default async function DanmarkMunicipalityPage({ params }: PageProps) {
   const { region: regionSlug, municipality: municipalitySlug } = await params;
-  const pairs = await getRegionKommunePairs(2);
-  const regions = [...new Set(pairs.map((p) => p.region))];
-  const regionName = segmentSlugToName(regionSlug, regions);
-  if (!regionName) notFound();
-
-  const municipalities = await getMunicipalitiesInRegion(regionName, MIN_SHELTERE_FOR_SIDE);
-  const municipalityName =
-    municipalitySlug === NO_KOMMUNE_SLUG
-      ? null
-      : segmentSlugToName(municipalitySlug, municipalities);
-  if (municipalitySlug !== NO_KOMMUNE_SLUG && !municipalityName) notFound();
+  const kommune = await resolveKommune(regionSlug, municipalitySlug);
+  if (!kommune) notFound();
+  const { regionName, municipalityName } = kommune;
 
   // Kommuner hvis side er en ren dublet af /by/<kommune> 308'er i
   // next.config.js, FØR routing. Siden må ikke selv kalde redirect(): ruten er

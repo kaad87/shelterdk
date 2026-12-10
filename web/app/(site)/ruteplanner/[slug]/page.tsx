@@ -14,7 +14,9 @@ import type { CuratedRouteIndex, CuratedRouteDataMap, RouteShelter } from "@/typ
 import { DEFAULT_OG_IMAGE, truncateAtWord } from "@/lib/seo-meta";
 
 export const revalidate = 86400;
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata, foer render-streamen.
+export const dynamicParams = true;
 
 function loadIndex(): CuratedRouteIndex[] {
   try {
@@ -53,7 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
   const index = loadIndex();
   const route = index.find((r) => r.slug === slug);
-  if (!route) return { title: { absolute: "Rute ikke fundet" } };
+  if (!route) notFound();
 
   const title = `${route.name} – ${route.length_km} km vandrerute med ${route.shelter_count} shelters | ShelterDK`;
   const description = route.description

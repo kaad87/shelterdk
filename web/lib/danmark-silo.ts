@@ -4,6 +4,7 @@
  */
 
 import { unstable_cache } from "next/cache";
+import { erIngenRaekke } from "@/lib/route-404";
 import { createPublicClient } from "@/utils/supabase/server-public";
 import { slugifySegment } from "@/lib/slug";
 import { fetchAllShelterRows } from "@/lib/supabase-pagination";
@@ -492,7 +493,10 @@ export async function getShelterBySlugInSilo(slug: string): Promise<{
       .eq("slug", slug)
       .is("duplicate_of_shelter_id", null)
       .single();
-    if (fallbackError || !fallback) {
+    if (fallbackError && !erIngenRaekke(fallbackError)) {
+      throw new Error(`Shelter-opslag for ${slug} fejlede: ${fallbackError.message}`);
+    }
+    if (!fallback) {
       return { shelter: null, region: null, kommune: null };
     }
     const row = fallback as Shelter & { region?: string; kommune?: string | null };
@@ -503,7 +507,12 @@ export async function getShelterBySlugInSilo(slug: string): Promise<{
     };
   }
 
-  if (error || !data) {
+  // En rigtig fejl KASTES: siden genopfriskes dagligt, og et 404 fra et
+  // fejlet opslag ville blive gemt i et doegn. Kun "ingen raekke" er 404.
+  if (error && !erIngenRaekke(error)) {
+    throw new Error(`Shelter-opslag for ${slug} fejlede: ${error.message}`);
+  }
+  if (!data) {
     return { shelter: null, region: null, kommune: null };
   }
   const row = data as Shelter & { region?: string; kommune?: string | null };

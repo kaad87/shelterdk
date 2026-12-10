@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { kraevKandidater } from "@/lib/route-404";
 import { CrossFilterRegionPage } from "@/components/CrossFilterRegionPage";
 import { getFilterRegionCount, getSheltersForFilterRegion, getKommuneBreakdownForFilterRegion, getFreeCountForFilterRegion } from "@/lib/fakta-db";
 import { generateCrossPageFaq } from "@/lib/fakta-faq";
@@ -11,7 +12,15 @@ const FILTER = FILTER_CONFIGS["handicap"];
 const MIN_SHELTERS = FILTER.minSheltersForRegion;
 
 export const revalidate = 86400;
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata, foer render-streamen.
+export const dynamicParams = true;
+
+/** Samme taerskel som generateStaticParams; kaster ved fejl i stedet for 0. */
+async function harNokShelters(regionName: string): Promise<boolean> {
+  const antal = await getFilterRegionCount(FILTER.filterKey, regionName, { kastVedFejl: true });
+  return antal >= MIN_SHELTERS;
+}
 
 interface PageProps { params: Promise<{ region: string }> }
 
@@ -27,7 +36,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { region: regionSlug } = await params;
   const regionName = REGION_NAMES[regionSlug];
-  if (!regionName) return {};
+  if (!regionName || !(await harNokShelters(regionName))) notFound();
   const prep = prepositionForRegionName(regionName);
   const displayName = regionDisplayName(regionName); // "Sjælland", ikke "Sjælland og Øerne"
   const title = `Handicapvenlige shelters ${prep} ${displayName} – kort og info | ShelterDK`;
@@ -45,7 +54,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function Page({ params }: PageProps) {
   const { region: regionSlug } = await params;
   const regionName = REGION_NAMES[regionSlug];
-  if (!regionName) notFound();
+  if (!regionName || !(await harNokShelters(regionName))) notFound();
   const prep = prepositionForRegionName(regionName);
 
   const [shelters, kommuneBreakdown] = await Promise.all([
@@ -53,7 +62,7 @@ export default async function Page({ params }: PageProps) {
     getKommuneBreakdownForFilterRegion(FILTER.filterKey, regionName),
   ]);
 
-  if (shelters.length < MIN_SHELTERS) notFound();
+  kraevKandidater(shelters, `shelters (${FILTER.filterKey}, ${regionName})`);
 
   const freeCount = await getFreeCountForFilterRegion(FILTER.filterKey, regionName);
 

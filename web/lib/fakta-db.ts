@@ -324,7 +324,10 @@ export async function getFreeCountForFilterRegion(
 /** Count of shelters per filter for a given region. Used to check 5-shelter threshold. */
 export async function getFilterRegionCount(
   filterKey: string,
-  region: string
+  region: string,
+  // kastVedFejl: temasiderne afgoer 404 ud fra tallet. Et 0 fra en fejl ville
+  // blive gemt som 404 i et doegn; en kastet fejl beholder den gamle side.
+  { kastVedFejl = false }: { kastVedFejl?: boolean } = {}
 ): Promise<number> {
   const supabase = createPublicClient();
   let query = supabase
@@ -374,6 +377,7 @@ export async function getFilterRegionCount(
       `fakta-db: getFilterRegionCount(${filterKey}, ${region})`,
       error
     );
+    if (kastVedFejl) throw new Error(`getFilterRegionCount(${filterKey}, ${region}) fejlede: ${error.message}`);
     return 0;
   }
   return count ?? 0;

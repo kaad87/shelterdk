@@ -46,10 +46,11 @@ describe("kommunesiden serveres fra 1 shelter, men indekseres fra 2", () => {
     // kommune, og siden kaldte notFound() selv om params var genereret.
     const source = stripComments(read(MUNICIPALITY_PAGE));
     expect(source).not.toMatch(/getMunicipalitiesInRegion\(regionName, 2\)/);
-    const hits = source.match(
-      /getMunicipalitiesInRegion\(regionName, MIN_SHELTERE_FOR_SIDE\)/g
-    );
-    expect(hits, "baade generateMetadata og page-komponenten skal bruge den").toHaveLength(2);
+    // Opslaget ligger i resolveKommune, som baade generateMetadata og
+    // page-komponenten kalder (404 skal afgoeres ens begge steder).
+    expect(source).toMatch(/getMunicipalitiesInRegion\(\s*regionName,\s*MIN_SHELTERE_FOR_SIDE\s*\)/);
+    const kald = source.match(/await resolveKommune\(regionSlug, municipalitySlug\)/g);
+    expect(kald, "baade generateMetadata og page-komponenten skal bruge den").toHaveLength(2);
   });
 
   it("holder sitemappets taerskel uafhaengig paa 2", () => {

@@ -9,7 +9,9 @@ import { slugifySegment } from "@/lib/slug";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo-meta";
 
 export const revalidate = 86400;
-export const dynamicParams = false;
+// true: med false blev siden 404 efter revalidatePath indtil naeste deploy
+// (Next 14.2). 404 afgoeres derfor i generateMetadata, foer render-streamen.
+export const dynamicParams = true;
 
 interface PageProps {
   params: Promise<{ region: string }>;
@@ -37,7 +39,7 @@ function findRegionName(regionSlug: string): string | null {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { region: regionSlug } = await params;
   const regionName = findRegionName(regionSlug);
-  if (!regionName) return { title: { absolute: "Region ikke fundet" } };
+  if (!regionName) notFound();
 
   const routes = loadIndex().filter((route) => route.region === regionName);
   const title = `Vandreruter med shelters i ${regionName} | ShelterDK`;
