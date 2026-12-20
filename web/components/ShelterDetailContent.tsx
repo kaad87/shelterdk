@@ -54,6 +54,7 @@ import { prepositionForRegionName } from "@/lib/area-db";
 import { TrackShelterView } from "@/components/TrackShelterView";
 import { TrackedExternalLink } from "@/components/TrackedExternalLink";
 import { LastVerifiedBadge } from "@/components/LastVerifiedBadge";
+import { vaelgDatoBadge } from "@/lib/dato-badge";
 import { SpeakableSchema } from "@/components/seo/SpeakableSchema";
 import { TrackedBookLink } from "@/components/TrackedBookLink";
 import { WishlistButton } from "@/components/WishlistButton";
@@ -134,6 +135,11 @@ interface ShelterDetailContentProps {
   guestReviews?: import("@/lib/guest-reviews").GuestReview[];
   coords: { lat: number; lon: number } | null;
   weatherForecast?: DailyForecast[] | null;
+  /**
+   * Dato for sidste GeoFA-gentjek, KUN naar shelteren blev fundet uaendret
+   * (lib/geofa-tjek.ts). Null = ikke tjekket eller afviger.
+   */
+  geofaCheckedAt?: string | null;
 }
 
 export function ShelterDetailContent(props: ShelterDetailContentProps) {
@@ -152,6 +158,7 @@ export function ShelterDetailContent(props: ShelterDetailContentProps) {
     nearbyRoutes = [],
     gearSuggestions = [],
     nearbySlot = null,
+    geofaCheckedAt = null,
     showReviews,
     allPhotoUrls,
     displayDescription,
@@ -198,11 +205,7 @@ export function ShelterDetailContent(props: ShelterDetailContentProps) {
     isBookable ? "via ShelterDK eller tilknyttet booking" : "som typisk fungerer efter først-til-mølle-princippet",
   ].filter(Boolean);
   const llmDefinition = `${definitionTextParts.join(" ")}.`;
-  const lastVerifiedIso =
-    shelter.availability_verified_at ??
-    shelter.updated_at ??
-    shelter.created_at ??
-    null;
+  const datoBadge = vaelgDatoBadge(shelter, geofaCheckedAt);
 
   const hasMultipleBookingUnits = bookingUnits.length > 1;
   const showAvailabilityPanel =
@@ -616,7 +619,7 @@ export function ShelterDetailContent(props: ShelterDetailContentProps) {
                 <h2 className="font-serif text-base font-bold text-primary">
                   Kort fortalt
                 </h2>
-                <LastVerifiedBadge isoDate={lastVerifiedIso} />
+                <LastVerifiedBadge isoDate={datoBadge.iso} label={datoBadge.label} title={datoBadge.title} />
               </div>
               <p className="llm-quote mt-3 text-sm leading-7 text-primary/75">
                 {llmDefinition}

@@ -44,6 +44,7 @@ import { getAreaBySlugEllerNull, prepositionForArea } from "@/lib/area-db";
 import { getWeatherForecast } from "@/lib/weather";
 import { readOnsitePrice } from "@/lib/onsite-price";
 import { ShelterDetailContent } from "@/components/ShelterDetailContent";
+import { getGeofaTjekketDato } from "@/lib/geofa-tjek";
 import { ShelterSchema } from "@/components/seo/ShelterSchema";
 import { getRoutesForShelter } from "@/lib/shelter-routes";
 import { getGearSuggestions } from "@/lib/gear-suggestions";
@@ -168,13 +169,14 @@ export default async function DanmarkShelterPage({ params }: PageProps) {
   // hvorfor det ikke kan ske herfra).
 
   const areaSlug = (shelter as { area_slug?: string | null }).area_slug?.trim() || null;
-  const [municipalitiesResult, reviews, area, bookableShelters, guestReviews, gearSuggestions] = await Promise.all([
+  const [municipalitiesResult, reviews, area, bookableShelters, guestReviews, gearSuggestions, geofaCheckedAt] = await Promise.all([
     regionName ? getMunicipalitiesInRegion(regionName) : Promise.resolve([]),
     getReviews(shelter.google_place_id ?? null),
     areaSlug ? getAreaBySlugEllerNull(areaSlug) : Promise.resolve(null),
     listBookableSheltersByShelterDbId(shelter.id).catch(() => []),
     getPublishedGuestReviews(shelter.id).catch(() => []),
     getGearSuggestions(shelter).catch(() => []),
+    getGeofaTjekketDato(shelter.id),
   ]);
   const embeddedPlaces = shelter.google_places;
   const embeddedRefs = Array.isArray(embeddedPlaces)
@@ -288,6 +290,7 @@ export default async function DanmarkShelterPage({ params }: PageProps) {
       <BreadcrumbSchema items={breadcrumbSchemaItems} />
       <ShelterDetailContent
         shelter={shelter}
+        geofaCheckedAt={geofaCheckedAt}
         slug={shelter_slug}
         breadcrumbs={breadcrumbs}
         city={city}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+import { erProduktionsHost, submitIndexNow } from "@/lib/indexnow";
 
 export const dynamic = "force-dynamic";
 
@@ -48,5 +49,16 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, revalidated });
+  // En revalidering betyder at indholdet er aendret: meld de konkrete sider
+  // til IndexNow (Bing m.fl.). Kun fra produktionsdomaenet, og "indexnow":false
+  // i body springer over, fx ved en ren cache-reparation uden nyt indhold.
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  const indexnow =
+    body.indexnow === false
+      ? { sendt: 0, sprunget: "slaaet fra i kaldet" }
+      : erProduktionsHost(host)
+        ? await submitIndexNow(revalidated)
+        : { sendt: 0, sprunget: "ikke produktionsdomaenet" };
+
+  return NextResponse.json({ ok: true, revalidated, indexnow });
 }

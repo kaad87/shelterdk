@@ -661,3 +661,32 @@ export async function getKommuneBreakdownForFilterRegion(
     .map(([kommune, count]) => ({ kommune, count }))
     .sort((a, b) => b.count - a.count);
 }
+
+/**
+ * Antal shelters pr. aar de blev registreret i GeoFA (geofa_raw.oprettet).
+ * Registreringsaaret er ikke byggeaaret: 2020 er registrets opstart, hvor
+ * kommunerne lagde deres eksisterende pladser ind paa een gang. Kaster ved
+ * fejl, saa ISR ikke cacher en tom tabel i et doegn.
+ */
+export async function getRegistreringerPrAar(): Promise<Map<number, number>> {
+  const rows = await fetchAllShelterRows<{ oprettet: string | null }>("oprettet:geofa_raw->>oprettet");
+  const prAar = new Map<number, number>();
+  for (const { oprettet } of rows) {
+    const aar = Number((oprettet ?? "").slice(0, 4));
+    if (!Number.isInteger(aar) || aar < 2000) continue;
+    prAar.set(aar, (prAar.get(aar) ?? 0) + 1);
+  }
+  if (prAar.size === 0) throw new Error("getRegistreringerPrAar: ingen registreringsdatoer");
+  return prAar;
+}
+
+/** Antal shelters der er registreret som helaarsaabne i GeoFA. */
+export async function getHelaarsaabneCount(): Promise<number> {
+  const { count, error } = await createPublicClient()
+    .from("shelters")
+    .select("id", { count: "exact", head: true })
+    .is("duplicate_of_shelter_id", null)
+    .eq("season", "Helårsåbent");
+  if (error) throw new Error(`getHelaarsaabneCount: ${error.message}`);
+  return count ?? 0;
+}
