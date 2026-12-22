@@ -60,9 +60,25 @@ export function stiHash(sti: string): number {
   return h >>> 0;
 }
 
+/**
+ * Temasiderne (egenskab-, samle- og facet-region-siderne) er taget ud af
+ * forsoeget 22/12 2026 og faar altid AdSense-armen, dvs. ingen produktkort.
+ * Maalt 19/11-19/12: 258 visninger og 2 klik paa produktkortene, mens
+ * temasiderne var den eneste sidetype der ikke var kommet sig efter core
+ * updates (position ~27). Kortene tjente intet dér og var flest dér.
+ * Gudenaaen er en rute-samleside, ikke en tema-side, og bliver i forsoeget.
+ */
+const TEMASIDE =
+  /^\/(shelter-med-[a-z]+|handicapvenlige-shelters|shelter-booking|shelter-naer-vand|shelter-til-familier|shelter-til-cykeltur|teltplads|baalhytte|arla-oeko-shelter)(\/|$)/;
+
+export function erTemaside(sti: string): boolean {
+  return TEMASIDE.test(sti.split("?")[0]);
+}
+
 /** Armen for en given side. Samme sti giver altid samme arm. */
 export function vaelgArm(sti: string): InFeedArm {
   const rent = sti.split("?")[0].replace(/\/+$/, "") || "/";
+  if (erTemaside(rent)) return "adsense";
   return IN_FEED_ARME[stiHash(rent) % IN_FEED_ARME.length];
 }
 

@@ -23,6 +23,7 @@ import {
   stiHash,
   armForTime,
   vaelgArm,
+  erTemaside,
   vaelgVare,
   vaelgVarer,
   type InFeedArm,
@@ -70,14 +71,31 @@ describe("vaelgArm", () => {
     expect(vaelgArm("/by/koebenhavn?side=2")).toBe(a);
   });
 
+  it("temasiderne faar altid adsense-armen, ogsaa region-varianterne", () => {
+    for (const sti of [
+      "/shelter-med-baalplads", "/shelter-med-vand", "/shelter-med-hund", "/shelter-med-toilet",
+      "/shelter-med-bruser", "/shelter-med-strand", "/shelter-naer-vand", "/shelter-til-familier",
+      "/handicapvenlige-shelters", "/teltplads", "/baalhytte", "/arla-oeko-shelter",
+      "/shelter-med-vand/jylland", "/handicapvenlige-shelters/fyn", "/shelter-booking/sjaelland-og-oeerne",
+      "/shelter-med-hund/", "/shelter-med-toilet?side=2",
+    ]) {
+      expect(erTemaside(sti), sti).toBe(true);
+      expect(vaelgArm(sti), sti).toBe("adsense");
+    }
+  });
+
+  it("geografiske sider og rute-samlesider er stadig i forsoeget", () => {
+    for (const sti of ["/by/koebenhavn", "/danmark/fyn", "/danmark/jylland/vejle", "/omraade/bornholm", "/gudenaaen", "/soeg"]) {
+      expect(erTemaside(sti), sti).toBe(false);
+    }
+  });
+
   it("rammer alle fire arme over sitets egne stier", () => {
     const stier = [
-      "/shelter-med-baalplads", "/shelter-med-vand", "/shelter-naer-vand", "/shelter-med-hund",
-      "/shelter-til-familier", "/shelter-til-cykeltur", "/fri-teltning", "/teltplads",
-      "/baalhytte", "/omraade/haervejen", "/gudenaaen", "/shelter-med-toilet", "/shelter-med-bruser",
-      "/shelter-med-strand", "/handicapvenlige-shelters", "/omraade/bornholm", "/by/koebenhavn",
+      "/fri-teltning", "/omraade/haervejen", "/gudenaaen", "/omraade/bornholm", "/by/koebenhavn",
       "/by/aarhus", "/by/odense", "/by/aalborg", "/danmark/fyn", "/danmark/sjaelland",
-      "/danmark/jylland/vejle", "/danmark/fyn/odense", "/soeg", "/nye", "/arla-oeko-shelter",
+      "/danmark/jylland/vejle", "/danmark/fyn/odense", "/soeg", "/nye", "/by/esbjerg",
+      "/by/randers", "/by/kolding", "/by/horsens", "/by/vejle", "/danmark/jylland/skive",
     ];
     const set = new Set(stier.map(vaelgArm));
     expect(set.size, [...set].join(",")).toBe(IN_FEED_ARME.length);
