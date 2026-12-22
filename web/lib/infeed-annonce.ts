@@ -63,9 +63,9 @@ export function stiHash(sti: string): number {
 /**
  * Temasiderne (egenskab-, samle- og facet-region-siderne) er taget ud af
  * forsoeget 22/12 2026 og faar altid AdSense-armen, dvs. ingen produktkort.
- * Maalt 19/11-19/12: 258 visninger og 2 klik paa produktkortene, mens
- * temasiderne var den eneste sidetype der ikke var kommet sig efter core
- * updates (position ~27). Kortene tjente intet dér og var flest dér.
+ * Maalt 19/11-22/12 (internal_events.infeed_seen / affiliate_clicks):
+ * 292 visninger og 2 klik paa temasiderne, og temasiderne er den sidetype
+ * der ikke er kommet sig efter core update i november 2026.
  * Gudenaaen er en rute-samleside, ikke en tema-side, og bliver i forsoeget.
  */
 const TEMASIDE =
