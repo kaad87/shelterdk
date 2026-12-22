@@ -11,6 +11,12 @@ interface ShelterFactsProps {
   coords?: { lat: number; lon: number } | null;
   firewood?: boolean | null;
   hasShelterDkBooking?: boolean;
+  /**
+   * Bookingteksten fra lib/booking-tekst.ts, saa Fakta og "Kort fortalt" siger
+   * det samme. Udeladt: den gamle udledning (som ikke kender "kraever booking
+   * uden link" og derfor skrev "Foerste til moelle" om dem).
+   */
+  bookingTekst?: string;
 }
 
 function toiletLabel(
@@ -42,6 +48,7 @@ export function ShelterFacts({
   coords,
   firewood = null,
   hasShelterDkBooking = false,
+  bookingTekst,
 }: ShelterFactsProps) {
   const toilet = getToilet(shelter);
   const water = getWater(shelter);
@@ -62,7 +69,9 @@ export function ShelterFacts({
   }
 
   let bookingDefinition: string;
-  if (hasShelterDkBooking) {
+  if (bookingTekst) {
+    bookingDefinition = bookingTekst;
+  } else if (hasShelterDkBooking) {
     bookingDefinition = "Bookbart via ShelterDK";
   } else if (hasExternalBookingLink) {
     bookingDefinition = "Direkte link til booking (se nedenfor)";

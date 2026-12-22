@@ -55,6 +55,7 @@ import { TrackShelterView } from "@/components/TrackShelterView";
 import { TrackedExternalLink } from "@/components/TrackedExternalLink";
 import { LastVerifiedBadge } from "@/components/LastVerifiedBadge";
 import { vaelgDatoBadge } from "@/lib/dato-badge";
+import { bookingFakta, bookingSaetning, bookingVej } from "@/lib/booking-tekst";
 import { SpeakableSchema } from "@/components/seo/SpeakableSchema";
 import { TrackedBookLink } from "@/components/TrackedBookLink";
 import { WishlistButton } from "@/components/WishlistButton";
@@ -196,13 +197,19 @@ export function ShelterDetailContent(props: ShelterDetailContentProps) {
       ? "og adgang til vand"
       : "med adgang til vand"
     : null;
+  const vej = bookingVej({
+    harShelterDkBooking: bookingUnits.length > 0,
+    bookingUrl,
+    kraeverBooking: isBookable,
+    fallbackHint: bookingFallbackHint,
+  });
   const definitionTextParts = [
     `${shelter.title} er ${isBookable ? "et bookbart" : "et"} shelter`,
     city ? `i ${city}` : null,
     capacity != null ? `med plads til ${capacity} personer` : null,
     toiletClause,
     waterClause,
-    isBookable ? "via ShelterDK eller tilknyttet booking" : "som typisk fungerer efter først-til-mølle-princippet",
+    bookingSaetning(vej, bookingUrl, shelter.booking_provider),
   ].filter(Boolean);
   const llmDefinition = `${definitionTextParts.join(" ")}.`;
   const datoBadge = vaelgDatoBadge(shelter, geofaCheckedAt);
@@ -963,6 +970,7 @@ export function ShelterDetailContent(props: ShelterDetailContentProps) {
                 coords={coords}
                 firewood={firewood}
                 hasShelterDkBooking={bookingUnits.length > 0}
+                bookingTekst={bookingFakta(vej)}
               />
             </div>
 
