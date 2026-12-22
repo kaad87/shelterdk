@@ -106,6 +106,9 @@ body {
    data-ad-status="unfilled" og kollapser <ins> til 0px — men vores wrapper
    (ramme + "Annonce"-label) ville stå tilbage som en tom kasse. Skjul hele
    blokken i stedet, så listen/siden ser normal ud. */
-aside[aria-label="Annonce"]:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+aside[aria-label="Annonce"]:has(ins.adsbygoogle[data-ad-status="unfilled"]),
+/* ...og naar Google aldrig svarer (blokeret forespoergsel): useAdSlot
+   saetter data-ad-tom efter AD_SVAR_MS. Ellers stod 280 px tom plads. */
+aside[aria-label="Annonce"][data-ad-tom] {
   display: none;
 }

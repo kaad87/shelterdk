@@ -18,6 +18,12 @@ export const AD_MIN_WIDTH = 250;
 const AD_ROOT_MARGIN = "300px";
 
 /**
+ * Saa laenge AdSense har til at fylde pladsen, foer den regnes for tom. Maalt
+ * paa /koeb-shelter: fyldt efter 1,3 s. Se `tom` nedenfor.
+ */
+export const AD_SVAR_MS = 6000;
+
+/**
  * Måler annoncebeholderen og melder først klar når den både har brugbar bredde
  * OG er ved at komme i syne.
  *
@@ -57,6 +63,7 @@ export function useAdSlot(minWidth: number = AD_MIN_WIDTH) {
   const [ready, setReady] = useState(false);
   const [tooNarrow, setTooNarrow] = useState(false);
   const [filled, setFilled] = useState(false);
+  const [tom, setTom] = useState(false);
   const readyRef = useRef(false);
   const widened = useRef(false);
   const pushed = useRef(false);
@@ -136,21 +143,38 @@ export function useAdSlot(minWidth: number = AD_MIN_WIDTH) {
    * fejl. Kaldestedet skal derfor skjule MAERKET indtil `filled`, og med
    * opacity frem for display: aendrer hoejden sig undervejs, hopper layoutet.
    *
-   * DEN TOMME PLADS haandteres IKKE her. `app/globals.css` skjuler hele
-   * blokken med `aside[aria-label="Annonce"]:has(ins[data-ad-status=
-   * "unfilled"])`. To mekanismer for samme ting ville kun betyde at nogen
-   * fjerner den ene i den tro at den var den eneste.
+   * DEN TOMME PLADS skjules i `app/globals.css`, eet sted, i to tilfaelde:
+   *  - `data-ad-status="unfilled"`: Google svarede, men havde ingen annonce.
+   *  - `data-ad-tom` paa <aside>: Google svarede ALDRIG. Set 22/12 2026 paa
+   *    shelter-siderne: <ins> fik `data-adsbygoogle-status="done"` og 280 px
+   *    hoejde, men hverken iframe eller data-ad-status, heller ikke efter
+   *    20 s. Annonceforespoergslen var blokeret (adblocker, privatlivs-
+   *    udvidelse, manglende samtykke), og unfilled-reglen fyrede aldrig, saa
+   *    der stod et tomt hul paa 300 px midt paa siden. `tom` saettes naar
+   *    pladsen ikke er fyldt AD_SVAR_MS efter at <ins> kom i DOM'en, og
+   *    nulstilles hvis annoncen kommer alligevel. Kaldestedet saetter
+   *    `data-ad-tom` paa sin <aside>; selve skjulningen er CSS.
    */
   useEffect(() => {
     if (!ready) return;
     const ins = boxRef.current?.querySelector("ins.adsbygoogle");
     if (!ins) return;
-    const laes = () => setFilled(ins.getAttribute("data-ad-status") === "filled");
+    const laes = () => {
+      const fyldt = ins.getAttribute("data-ad-status") === "filled";
+      setFilled(fyldt);
+      if (fyldt) setTom(false);
+    };
     laes();
     const mo = new MutationObserver(laes);
     mo.observe(ins, { attributes: true, attributeFilter: ["data-ad-status"] });
-    return () => mo.disconnect();
+    const timer = window.setTimeout(() => {
+      if (ins.getAttribute("data-ad-status") !== "filled") setTom(true);
+    }, AD_SVAR_MS);
+    return () => {
+      mo.disconnect();
+      window.clearTimeout(timer);
+    };
   }, [ready]);
 
-  return { boxRef, ready, tooNarrow, filled };
+  return { boxRef, ready, tooNarrow, filled, tom };
 }

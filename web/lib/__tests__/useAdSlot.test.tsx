@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { useAdSlot, AD_MIN_WIDTH } from "../useAdSlot";
+import { useAdSlot, AD_MIN_WIDTH, AD_SVAR_MS } from "../useAdSlot";
 
 /**
  * jsdom layouter ikke og har hverken ResizeObserver eller IntersectionObserver,
@@ -79,7 +79,7 @@ afterEach(() => {
 });
 
 function Probe({ minWidth }: { minWidth?: number }) {
-  const { boxRef, ready, tooNarrow, filled } = useAdSlot(minWidth);
+  const { boxRef, ready, tooNarrow, filled, tom } = useAdSlot(minWidth);
   return (
     <div
       ref={boxRef}
@@ -87,6 +87,7 @@ function Probe({ minWidth }: { minWidth?: number }) {
       data-ready={String(ready)}
       data-narrow={String(tooNarrow)}
       data-filled={String(filled)}
+      data-tom={String(tom)}
     >
       {ready && <ins data-testid="ins" className="adsbygoogle" />}
     </div>
@@ -109,6 +110,7 @@ const state = (c: ReturnType<typeof render>) => {
     tooNarrow: box.getAttribute("data-narrow") === "true",
     hasIns: !!c.queryByTestId("ins"),
     filled: box.getAttribute("data-filled"),
+    tom: box.getAttribute("data-tom"),
   };
 };
 
@@ -257,7 +259,85 @@ describe("useAdSlot – er der faktisk en annonce", () => {
   });
 });
 
+describe("useAdSlot – Google svarer aldrig", () => {
+  // Set 22/12 2026: <ins> fik 280 px og status "done", men hverken annonce
+  // eller data-ad-status. unfilled-reglen fyrede aldrig, og der stod et hul.
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("melder tom naar pladsen ikke er fyldt efter AD_SVAR_MS", async () => {
+    vi.useFakeTimers();
+    setWidth(600);
+    const c = render(<Probe />);
+    scrollIntoView();
+    expect(state(c).tom).toBe("false");
+    await act(async () => {
+      vi.advanceTimersByTime(AD_SVAR_MS - 1);
+    });
+    expect(state(c).tom).toBe("false");
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(state(c).tom).toBe("true");
+  });
+
+  it("melder ikke tom naar annoncen kom i tide", async () => {
+    vi.useFakeTimers();
+    setWidth(600);
+    const c = render(<Probe />);
+    scrollIntoView();
+    await adSenseSvarer(c, "filled");
+    await act(async () => {
+      vi.advanceTimersByTime(AD_SVAR_MS * 2);
+    });
+    expect(state(c)).toMatchObject({ filled: "true", tom: "false" });
+  });
+
+  it("kommer tilbage hvis annoncen dukker op efter fristen", async () => {
+    vi.useFakeTimers();
+    setWidth(600);
+    const c = render(<Probe />);
+    scrollIntoView();
+    await act(async () => {
+      vi.advanceTimersByTime(AD_SVAR_MS);
+    });
+    expect(state(c).tom).toBe("true");
+    await adSenseSvarer(c, "filled");
+    expect(state(c)).toMatchObject({ filled: "true", tom: "false" });
+  });
+
+  it("starter ikke uret foer pladsen er hentet", async () => {
+    // Pladser langt nede skal ikke skjules, foer nogen har scrollet derned.
+    vi.useFakeTimers();
+    setWidth(600);
+    const c = render(<Probe />);
+    await act(async () => {
+      vi.advanceTimersByTime(AD_SVAR_MS * 2);
+    });
+    expect(state(c)).toMatchObject({ hasIns: false, tom: "false" });
+  });
+});
+
 describe("den tomme plads skjules i CSS, ikke i hook'en", () => {
+  it("globals.css skjuler ogsaa pladser Google aldrig svarede paa", () => {
+    const css = readFileSync(
+      path.resolve(__dirname, "..", "..", "app", "globals.css"),
+      "utf8"
+    );
+    expect(css).toMatch(/aside\[aria-label="Annonce"\]\[data-ad-tom\]/);
+  });
+
+  it("begge annoncekomponenter saetter data-ad-tom", () => {
+    for (const fil of ["AdBanner.tsx", "AdInFeed.tsx"]) {
+      const kilde = readFileSync(
+        path.resolve(__dirname, "..", "..", "components", fil),
+        "utf8"
+      );
+      expect(kilde, fil).toMatch(/data-ad-tom=\{tom \? "" : undefined\}/);
+    }
+  });
+
   it("globals.css har stadig unfilled-reglen", () => {
     // useAdSlot skjuler BEVIDST ikke selv boksen ved "unfilled" — det goer
     // denne regel. Forsvinder den, staar en tom, maerket kasse tilbage paa

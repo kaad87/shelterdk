@@ -39,7 +39,7 @@ const IN_FEED_LAYOUT_KEY = "-6x+d2-2i-2d+ng";
  * holder øje med at alle gitre der renderer <InFeedSlot> har klassen.
  */
 export function AdInFeed({ className }: { className?: string }) {
-  const { boxRef, ready, tooNarrow, filled } = useAdSlot();
+  const { boxRef, ready, tooNarrow, filled, tom } = useAdSlot();
 
   return (
     <aside
@@ -48,6 +48,7 @@ export function AdInFeed({ className }: { className?: string }) {
         tooNarrow ? "col-span-full" : ""
       } ${className ?? ""}`}
       aria-label="Annonce"
+      data-ad-tom={tom ? "" : undefined}
     >
       <p
         className={`px-3 pt-2.5 text-[11px] uppercase tracking-wide text-primary/40 transition-opacity duration-300 ${

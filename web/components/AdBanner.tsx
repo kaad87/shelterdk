@@ -20,13 +20,14 @@ import { useAdSlot } from "@/lib/useAdSlot";
  * skjuler globals.css hele blokken på data-ad-status="unfilled".
  */
 export function AdBanner({ slot = "1359693016", className }: { slot?: string; className?: string }) {
-  const { boxRef, ready, filled } = useAdSlot();
+  const { boxRef, ready, filled, tom } = useAdSlot();
 
   return (
     <aside
       ref={boxRef}
       className={`my-10 ${className ?? ""}`}
       aria-label="Annonce"
+      data-ad-tom={tom ? "" : undefined}
     >
       <p
         className={`mb-1 text-center text-[11px] uppercase tracking-wide text-primary/40 transition-opacity duration-300 ${
