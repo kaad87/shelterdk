@@ -266,10 +266,8 @@ def main():
         foer = fingeraftryk(url, key)
         print(f"Fingeraftryk foer: {foer[0]} raekker, {foer[1]}")
 
-    shelters = [
-        s for s in hent_alle(url, key, "shelters", "id,slug,title,kommune,source_id,location,geofa_raw,duplicate_of_shelter_id")
-        if not s.get("duplicate_of_shelter_id")
-    ]
+    alle_raekker = hent_alle(url, key, "shelters", "id,slug,title,kommune,source_id,location,geofa_raw,duplicate_of_shelter_id")
+    shelters = [s for s in alle_raekker if not s.get("duplicate_of_shelter_id")]
     features = hent_geofa()
     print(f"{len(shelters)} shelters, {len(features)} GeoFA-punkter")
 
@@ -292,7 +290,9 @@ def main():
         status, afv, info = klassificer(s, geofa_by_id, gaeldende_shelters)
         resultater.append({**s, "status": status, "afvigelser": afv, "info": info})
 
-    vores_ids = {str(s.get("source_id") or "") for s in shelters}
+    # Id'er fra ALLE raekker, ogsaa dem markeret som dublet: de er ikke nye.
+    # (Uden dem meldte koerslen 20/12 2026 26 nye, hvor kun 10 var det.)
+    vores_ids = {str(s.get("source_id") or "") for s in alle_raekker}
     vores_pos = [p for p in (lonlat_fra_location(s.get("location")) for s in shelters) if p]
     nye_i_geofa = sum(
         1 for oid, pos in gaeldende_ids

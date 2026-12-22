@@ -8,22 +8,19 @@ import os, time, requests
 from supabase import create_client
 from fetch_udinaturen_images import extract_image_urls, _fetch_images_playwright, HEADERS
 
-# Opdateret til GeoFA-importen 2026-11-17 (12 nye shelters; 2 kom til i GeoFA natten til 18/11).
-# Forhåndstestet mod udinaturen: 7 af 10 har billeder via ren HTTP (35 i alt);
-# de sidste 3 har heller ingen via Playwright.
+# GeoFA-importen 2026-12-22 (10 nye shelters, alle registreret i GeoFA 25/11-11/12).
+# Forhaandstestet mod udinaturen: 6 af 10 har billeder via ren HTTP (18 i alt).
 NEW_SLUGS = [
-    "shelter-ikast-brande-94073",
-    "shelter-billund-90940",
-    "tingdal-plantage-86743",
-    "shelterplads-nord-kaer-vestermark-97656",
-    "shelterplads-syd-kaer-vestermark-97659",
-    "madpakkehus-med-shelter-og-balsted-94347",
-    "shelter-2-12175",
-    "shelter-1-12175",
-    "vestbjerg-natur-og-klimapark-99640",
-    "shelter-viborg-92388",
-    "shelter-93936",
-    "shelter-ved-stjernen-i-ljorslev-87808",
+    "friluftsplads-v-mon-golf-resort-12350",
+    "shelter-i-helle-haltbens-ben-92019",
+    "shelter-i-den-gamle-grusgrav-i-hvidbjerg-89361",
+    "shelterplads-i-eskov-strandpark-91033",
+    "shelter-i-orslev-kloster-skov-92122",
+    "shelter-i-hald-anlaeg-91933",
+    "shelters-ved-via-university-college-90098",
+    "friluftsplads-v-hotel-stege-nor-12301",
+    "naturlandsbyen-84667",
+    "heiselborg-94860",
 ]
 
 url = os.environ.get("NEXT_PUBLIC_SUPABASE_URL")

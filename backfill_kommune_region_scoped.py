@@ -23,20 +23,18 @@ from supabase import create_client
 from backfill_kommune_from_geo import reverse_geocode
 from backfill_region_from_kommune import kommune_to_landsdel
 
-# GeoFA-importen 2026-11-17. slug -> (lat, lon)
+# GeoFA-importen 2026-12-22. slug -> (lat, lon)
 TARGETS = {
-    "shelter-ikast-brande-94073": (55.96596, 9.40739),
-    "shelter-billund-90940": (55.62321, 9.09403),
-    "tingdal-plantage-86743": (55.00585, 8.67437),
-    "shelterplads-nord-kaer-vestermark-97656": (54.93566, 9.76564),
-    "shelterplads-syd-kaer-vestermark-97659": (54.93296, 9.76596),
-    "madpakkehus-med-shelter-og-balsted-94347": (56.66446, 9.43477),
-    "shelter-2-12175": (55.98367, 12.17537),
-    "shelter-1-12175": (55.98395, 12.17575),
-    "vestbjerg-natur-og-klimapark-99640": (57.12518, 9.96401),
-    "shelter-viborg-92388": (56.51471, 9.23890),
-    "shelter-93936": (56.56126, 9.39365),
-    "shelter-ved-stjernen-i-ljorslev-87808": (56.73756, 8.78087),
+    "friluftsplads-v-mon-golf-resort-12350": (54.98804, 12.35019),
+    "shelter-i-helle-haltbens-ben-92019": (56.60014, 9.20195),
+    "shelter-i-den-gamle-grusgrav-i-hvidbjerg-89361": (56.56548, 8.93616),
+    "shelterplads-i-eskov-strandpark-91033": (56.78694, 9.10332),
+    "shelter-i-orslev-kloster-skov-92122": (56.59663, 9.21228),
+    "shelter-i-hald-anlaeg-91933": (56.59412, 9.19339),
+    "shelters-ved-via-university-college-90098": (56.54936, 9.00981),
+    "friluftsplads-v-hotel-stege-nor-12301": (54.99194, 12.30185),
+    "naturlandsbyen-84667": (56.71797, 8.46679),
+    "heiselborg-94860": (55.57178, 9.48604),
 }
 
 # Kanoniske regionsnavne i DB: Jylland (1086), Sjælland og Øerne (406), Fyn (181),
@@ -54,7 +52,7 @@ KODE_TIL_KOMMUNE = {
     "791": "Viborg", "540": "Sønderborg", "420": "Assens", "306": "Kalundborg", "316": "Holbæk", "326": "Ringsted",
     "706": "Norddjurs", "320": "Faxe", "779": "Skive", "740": "Silkeborg", "730": "Randers",
     "550": "Tønder", "820": "Vesthimmerlands", "270": "Gribskov", "851": "Aalborg", "773": "Morsø",
-    "530": "Billund", "756": "Ikast-Brande",
+    "530": "Billund", "756": "Ikast-Brande", "390": "Vordingborg", "787": "Thisted", "621": "Kolding",
 }
 
 
